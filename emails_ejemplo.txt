@@ -1,0 +1,7 @@
+# Archivo de ejemplo para análisis batch
+# Formato: un correo por línea
+# Las líneas que comienzan con # son ignoradas
+
+test@example.com
+admin@example.org
+info@example.net

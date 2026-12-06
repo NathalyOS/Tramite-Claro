@@ -1,0 +1,41 @@
+# Rust
+/target/
+**/*.rs.bk
+*.pdb
+Cargo.lock
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Reportes y logs generados
+/reports/
+/audit_logs/
+*.json
+*.html
+!example_report.json
+
+# Archivos de entrada sensibles
+emails.txt
+*.csv
+*.xlsx
+
+# Variables de entorno
+.env
+.env.local
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Backups
+*.bak
+*.backup
+*~
+
+# Temporales
+/tmp/
+*.tmp
