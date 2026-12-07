@@ -13,6 +13,7 @@ use modules::{
     domain_analyzer::DomainAnalyzer,
     social_search::SocialSearcher,
     reputation::ReputationChecker,
+    forensic::ForensicInvestigator,
 };
 use utils::{report::ReportGenerator, logger::AuditLogger};
 
@@ -64,6 +65,17 @@ enum Commands {
         #[arg(short, long)]
         domain: String,
     },
+    
+    /// Investigación forense avanzada (APIs de pago requeridas)
+    Forensic {
+        /// Correo electrónico a investigar
+        #[arg(short, long)]
+        email: String,
+        
+        /// Archivo de salida para el reporte
+        #[arg(short, long, default_value = "forensic_report.json")]
+        output: String,
+    },
 }
 
 #[tokio::main]
@@ -108,6 +120,13 @@ async fn main() -> Result<()> {
             audit_logger.log_scan(&domain, "domain_check").await?;
             
             check_domain(&domain).await?;
+        }
+        
+        Commands::Forensic { email, output } => {
+            info!("Iniciando investigación forense de: {}", email);
+            audit_logger.log_scan(&email, "forensic_investigation").await?;
+            
+            forensic_investigation(&email, &output).await?;
         }
     }
     
@@ -289,6 +308,52 @@ async fn check_domain(domain: &str) -> Result<()> {
             println!("  • {}", txt);
         }
     }
+    
+    Ok(())
+}
+
+async fn forensic_investigation(email: &str, output: &str) -> Result<()> {
+    println!("\n{}", "🔬 INVESTIGACIÓN FORENSE AVANZADA".red().bold());
+    println!("{}", "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━".red());
+    
+    // Verificar si hay API keys configuradas
+    let has_dehashed = std::env::var("DEHASHED_API_KEY").is_ok();
+    let has_emailrep = std::env::var("EMAILREP_API_KEY").is_ok();
+    let has_hunter = std::env::var("HUNTER_API_KEY").is_ok();
+    let has_leakcheck = std::env::var("LEAKCHECK_API_KEY").is_ok();
+    
+    println!("\n{}", "📡 Estado de APIs:".yellow());
+    println!("   Dehashed: {}", if has_dehashed { "✅ Configurada".green() } else { "❌ No configurada".red() });
+    println!("   EmailRep: {}", if has_emailrep { "✅ Configurada".green() } else { "⚠️  Usando versión limitada".yellow() });
+    println!("   Hunter.io: {}", if has_hunter { "✅ Configurada".green() } else { "❌ No configurada".red() });
+    println!("   LeakCheck: {}", if has_leakcheck { "✅ Configurada".green() } else { "❌ No configurada".red() });
+    
+    if !has_dehashed && !has_leakcheck {
+        println!("\n{}", "⚠️  ADVERTENCIA:".yellow().bold());
+        println!("   Sin API keys de bases de brechas, la información será limitada.");
+        println!("   Para obtener datos completos (teléfono, nombre, IPs), necesitas:");
+        println!("   - DEHASHED_API_KEY (recomendado)");
+        println!("   - LEAKCHECK_API_KEY");
+        println!("\n   Configúralas en variables de entorno o archivo .env");
+        println!("\n   Presiona Enter para continuar con búsqueda limitada...");
+        
+        let mut input = String::new();
+        std::io::stdin().read_line(&mut input)?;
+    }
+    
+    // Ejecutar investigación
+    let investigator = ForensicInvestigator::new();
+    let report = investigator.investigate(email).await?;
+    
+    // Guardar reporte
+    std::fs::write(output, serde_json::to_string_pretty(&report)?)?;
+    
+    println!("\n{}", "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━".cyan());
+    println!("{}", "✅ INVESTIGACIÓN COMPLETADA".green().bold());
+    println!("   Reporte guardado: {}", output.cyan());
+    println!("   Puntos de datos: {}", report.investigation_summary.total_data_points.to_string().cyan());
+    println!("   Nivel de confianza: {}", report.investigation_summary.confidence_level.cyan());
+    println!("{}", "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━".cyan());
     
     Ok(())
 }
